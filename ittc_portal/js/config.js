@@ -1,6 +1,6 @@
 const CONFIG = {
-  SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',
-  SUPABASE_ANON_KEY: 'YOUR-ANON-OR-PUBLISHABLE-KEY',
+  SUPABASE_URL: 'https://suhgnozlemedpdhnwubk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_WQXX4lkjod09Tojk1mnf8w_lJVTzqTD',
 
   SITE_NAME: 'International Teaching and Training Centre',
   SITE_SHORT: 'ITTC',
