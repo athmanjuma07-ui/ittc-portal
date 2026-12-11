@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application | ITTC Staff</title>
+<link rel="icon" href="../assets/logo.png"><link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main class="wide">
+  <p style="margin-bottom:12px"><a href="index.html">&larr; Back to applications</a></p>
+  <div id="messages"></div>
+  <div class="card" id="content"><p class="loading">Loading application...</p></div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script src="../js/letter-core.js"></script>
+<script>
+const id = parseInt(new URLSearchParams(location.search).get('id'), 10);
+const DOCS = { doc_id: 'ID / birth certificate', doc_cert: 'KCSE certificate / result slip', doc_photo: 'Passport photo' };
+let app = null;
+
+const row = (label, value) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`;
+
+async function load() {
+  const { data, error } = await sb.from('applications').select('*, courses(name, department)').eq('id', id).maybeSingle();
+  if (error || !data) { $('#content').innerHTML = '<p>Application not found.</p>'; return; }
+  app = flattenApp(data);
+  const s = app.status;
+
+  $('#content').innerHTML = `
+    <h2>${esc(app.full_name)}</h2>
+    <p><span class="badge ${s}">${STATUS_LABELS[s]}</span> &nbsp;Application no: <strong>${esc(app.ref_no)}</strong></p>
+
+    <h3>Programme</h3>
+    <dl class="details">${row('Course', app.course_name)}${row('Department', app.department)}${row('Intake', app.intake)}${row('Mode of study', app.study_mode)}${row('Submitted', fmtDate(app.submitted_at, true))}</dl>
+
+    <h3>Personal details</h3>
+    <dl class="details">${row('ID / Birth certificate no.', app.id_no)}${row('Date of birth', fmtDate(app.dob))}${row('Gender', app.gender)}${row('Phone', app.phone)}${row('Email', app.email)}${row('County', app.county)}${row('Address', app.address)}</dl>
+
+    <h3>Education</h3>
+    <dl class="details">${row('Highest qualification', app.qualification)}${row('KCSE mean grade', app.grade)}${row('School / institution', app.school)}${row('Year completed', app.year_completed)}</dl>
+
+    <h3>Next of kin</h3>
+    <dl class="details">${row('Name', app.kin_name)}${row('Relationship', app.kin_relation)}${row('Phone', app.kin_phone)}</dl>
+
+    <h3>Documents</h3>
+    <div class="actions">${Object.entries(DOCS).filter(([k]) => app[k]).map(([k, label]) =>
+      `<button class="btn small secondary" data-doc="${k}">${label}</button>`).join('')}</div>
+
+    <h3>Decision</h3>
+    ${app.decided_at ? `<p style="margin-bottom:10px">Decided on ${fmtDate(app.decided_at, true)}.${app.letter_emailed_at ? ' Letter last emailed on ' + fmtDate(app.letter_emailed_at, true) + '.' : ''}</p>` : ''}
+    <div class="actions">
+      <button class="btn secondary" id="preview-btn">Preview letter</button>
+      ${s !== 'admitted' ? '<button class="btn" data-action="approve">Approve and send letter</button>' : ''}
+      ${s === 'pending' ? '<button class="btn danger" data-action="reject">Reject</button>' : ''}
+      ${s === 'admitted' ? '<button class="btn accent" data-action="resend">Resend letter email</button>' : ''}
+    </div>`;
+}
+
+(async () => {
+  const { staff } = await requireStaff();
+  renderLayout('Admissions Office', [
+    { label: 'Applications', href: 'index.html' }, { text: staff.name }, { label: 'Log out', id: 'logout-link' }
+  ]);
+  await load();
+
+  $('#content').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    if (btn.dataset.doc) {
+      const win = window.open('', '_blank');
+      const { data, error } = await sb.storage.from('documents').createSignedUrl(app[btn.dataset.doc], 600);
+      if (error) { win.close(); return showMsg('error', 'Could not open the document.'); }
+      win.location = data.signedUrl;
+      return;
+    }
+
+    if (btn.id === 'preview-btn') {
+      setBusy(btn, true, 'Preparing...');
+      try { downloadBytes(await buildLetter(app), LetterCore.letterFilename(app)); }
+      catch (err) { showMsg('error', 'Could not prepare the letter: ' + err.message); }
+      setBusy(btn, false);
+      return;
+    }
+
+    const action = btn.dataset.action;
+    if (!action) return;
+    const questions = {
+      approve: 'Admit this applicant and email their admission letter?',
+      reject: 'Mark this application as not successful? The applicant will be notified by email.',
+      resend: 'Email the admission letter again?'
+    };
+    if (!confirm(questions[action])) return;
+
+    setBusy(btn, true, 'Working...');
+    try {
+      const result = await apiPost('api/decide', { id, action });
+      await load();
+      showMsg(result.emailed === false ? 'error' : 'success', result.message);
+    } catch (err) {
+      setBusy(btn, false);
+      showMsg('error', err.message);
+    }
+  });
+})().catch(() => {});
+</script>
+</body>
+</html>

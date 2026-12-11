@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account | ITTC Admission Portal</title>
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div class="card narrow">
+    <h2>Create an account</h2>
+    <div id="messages"></div>
+    <form id="register-form">
+      <div class="field"><label>Full name</label><input name="full_name" required></div>
+      <div class="field"><label>Email</label><input type="email" name="email" required>
+        <span class="hint">Your admission letter will be sent to this email.</span></div>
+      <div class="field"><label>Phone number</label><input name="phone" placeholder="0712345678" required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" minlength="8" required></div>
+      <div class="field"><label>Confirm password</label><input type="password" name="confirm" minlength="8" required></div>
+      <button class="btn block" type="submit">Create account</button>
+    </form>
+    <p class="links">Already have an account? <a href="index.html">Log in</a></p>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+renderLayout('Online Admission Portal');
+
+$('#register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button');
+  const fullName = f.full_name.value.trim();
+  const email = f.email.value.trim().toLowerCase();
+  const phone = f.phone.value.replace(/\s/g, '');
+
+  if (fullName.length < 3) return showMsg('error', 'Enter your full name.');
+  if (!PHONE_RE.test(phone)) return showMsg('error', 'Enter a valid phone number, e.g. 0712345678.');
+  if (f.password.value.length < 8) return showMsg('error', 'Password must be at least 8 characters.');
+  if (f.password.value !== f.confirm.value) return showMsg('error', 'Passwords do not match.');
+
+  setBusy(btn, true, 'Creating account...');
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password: f.password.value,
+    options: { data: { full_name: fullName, phone }, emailRedirectTo: ROOT_URL + 'dashboard.html' }
+  });
+  setBusy(btn, false);
+
+  if (error) return showMsg('error', error.message);
+  if (data.user && data.user.identities && data.user.identities.length === 0) {
+    return showMsg('error', 'An account with this email already exists. Log in instead.');
+  }
+  if (data.session) return go('dashboard.html');   // when email confirmation is turned off
+
+  flash('success', 'Account created. We have sent a verification link to ' + email + '. Open it to activate your account (check spam too).');
+  go('index.html');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reset Password | ITTC Admission Portal</title>
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div class="card narrow">
+    <h2>Set a new password</h2>
+    <div id="messages"></div>
+    <form id="reset-form">
+      <div class="field"><label>New password</label><input type="password" name="password" minlength="8" required></div>
+      <div class="field"><label>Confirm new password</label><input type="password" name="confirm" minlength="8" required></div>
+      <button class="btn block" type="submit">Save new password</button>
+    </form>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+renderLayout('Online Admission Portal');
+$('#reset-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button');
+  if (f.password.value.length < 8) return showMsg('error', 'Password must be at least 8 characters.');
+  if (f.password.value !== f.confirm.value) return showMsg('error', 'Passwords do not match.');
+  setBusy(btn, true, 'Saving...');
+  const { error } = await sb.auth.updateUser({ password: f.password.value });
+  setBusy(btn, false);
+  if (error) return showMsg('error', 'This reset link has expired. Please request a new one from the Forgot password page.');
+  await sb.auth.signOut();
+  flash('success', 'Password changed. Log in with your new password.');
+  go('index.html');
+});
+</script>
+</body>
+</html>

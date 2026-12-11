@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Applications | ITTC Staff</title>
+<link rel="icon" href="../assets/logo.png"><link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main class="wide">
+  <div id="messages"></div>
+  <div class="card">
+    <h2>Applications</h2>
+    <div class="tabs" id="tabs"></div>
+    <input class="search" id="search" placeholder="Search name, application no, email or ID">
+    <div class="table-wrap" id="list"><p class="loading">Loading applications...</p></div>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+(async () => {
+  const { staff } = await requireStaff();
+  renderLayout('Admissions Office', [
+    { label: 'Applications', href: 'index.html' }, { text: staff.name }, { label: 'Log out', id: 'logout-link' }
+  ]);
+  showFlash();
+
+  const { data, error } = await sb.from('applications')
+    .select('id, ref_no, full_name, email, id_no, intake, status, submitted_at, courses(name, department)')
+    .order('submitted_at', { ascending: false });
+  if (error) return showMsg('error', 'Could not load applications.');
+
+  const apps = data.map(flattenApp);
+  const tabs = { pending: 'Pending', admitted: 'Admitted', rejected: 'Not successful', all: 'All' };
+  let current = 'pending';
+
+  function render() {
+    const q = $('#search').value.trim().toLowerCase();
+    $('#tabs').innerHTML = Object.entries(tabs).map(([k, label]) => {
+      const n = k === 'all' ? apps.length : apps.filter(a => a.status === k).length;
+      return `<button data-tab="${k}" class="${k === current ? 'active' : ''}">${label} (${n})</button>`;
+    }).join('');
+    const rows = apps.filter(a => (current === 'all' || a.status === current) &&
+      (!q || [a.full_name, a.ref_no, a.email, a.id_no].some(x => String(x || '').toLowerCase().includes(q))));
+    $('#list').innerHTML = rows.length ? `
+      <table class="list">
+        <tr><th>Application no</th><th>Name</th><th>Course</th><th>Department</th><th>Intake</th><th>Submitted</th><th>Status</th><th></th></tr>
+        ${rows.map(a => `<tr>
+          <td>${esc(a.ref_no)}</td><td>${esc(a.full_name)}</td><td>${esc(a.course_name)}</td><td>${esc(a.department)}</td>
+          <td>${esc(a.intake)}</td><td>${fmtDate(a.submitted_at)}</td>
+          <td><span class="badge ${a.status}">${STATUS_LABELS[a.status]}</span></td>
+          <td><a class="btn small" href="view.html?id=${a.id}">Open</a></td></tr>`).join('')}
+      </table>` : '<p>No applications found.</p>';
+  }
+
+  $('#tabs').addEventListener('click', (e) => { if (e.target.dataset.tab) { current = e.target.dataset.tab; render(); } });
+  $('#search').addEventListener('input', render);
+  render();
+})().catch(() => {});
+</script>
+</body>
+</html>

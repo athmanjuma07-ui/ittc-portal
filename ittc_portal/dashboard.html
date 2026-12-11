@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Application | ITTC Admission Portal</title>
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div id="messages"></div>
+  <div class="card" id="content"><p class="loading">Loading your application...</p></div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/letter-core.js"></script>
+<script>
+(async () => {
+  const user = await requireUser();
+  renderLayout('Online Admission Portal', [
+    { text: (user.user_metadata && user.user_metadata.full_name) || user.email },
+    { label: 'Log out', id: 'logout-link' }
+  ]);
+  showFlash();
+
+  const { data, error } = await sb.from('applications').select('*, courses(name, department)').eq('user_id', user.id).maybeSingle();
+  if (error) return showMsg('error', 'Could not load your application. Please refresh the page.');
+
+  const app = data ? flattenApp(data) : null;
+  const status = app ? app.status : 'none';
+  const steps = [
+    ['Account created and email verified', true],
+    ['Application submitted', !!app],
+    ['Under review by the admissions office', !!app],
+    ['Admission decision', status === 'admitted' || status === 'rejected']
+  ];
+
+  let action = '';
+  if (status === 'none') action = `<a class="btn" href="apply.html">Start application</a>`;
+  if (status === 'pending') action = `<div class="msg info">Your application is being reviewed. You will receive an email at ${esc(user.email)} once a decision is made.</div>`;
+  if (status === 'admitted') action = `
+    <div class="msg success">Congratulations! You have been offered admission. Your admission letter was also sent to ${esc(user.email)}.</div>
+    <div class="actions"><button class="btn accent" id="download-btn">Download admission letter</button></div>`;
+  if (status === 'rejected') action = `<div class="msg error">Unfortunately your application was not successful this time. For more information, contact the admissions office on ${esc(CONFIG.PHONE)}.</div>`;
+
+  $('#content').innerHTML = `
+    <h2>Application status</h2>
+    <p>Status: <span class="badge ${status}">${STATUS_LABELS[status]}</span></p>
+    ${app ? `
+      <div class="info" style="margin-top:12px">
+        <p><strong>Application no:</strong> ${esc(app.ref_no)}</p>
+        <p><strong>Course:</strong> ${esc(app.course_name)}</p>
+        <p><strong>Department:</strong> ${esc(app.department)}</p>
+        <p><strong>Intake:</strong> ${esc(app.intake)} &middot; ${esc(app.study_mode)}</p>
+        <p><strong>Submitted:</strong> ${fmtDate(app.submitted_at)}</p>
+      </div>` : `<p style="margin-top:12px">You have not submitted an application yet.</p>`}
+    <ul class="steps">${steps.map(([t, d]) => `<li class="${d ? 'done' : ''}">${t}</li>`).join('')}</ul>
+    ${action}`;
+
+  const dl = $('#download-btn');
+  if (dl) dl.addEventListener('click', async () => {
+    setBusy(dl, true, 'Preparing letter...');
+    try { downloadBytes(await buildLetter(app), LetterCore.letterFilename(app)); }
+    catch (e) { showMsg('error', 'Your letter could not be prepared. Please try again or contact the admissions office.'); }
+    setBusy(dl, false);
+  });
+})().catch(() => {});
+</script>
+</body>
+</html>

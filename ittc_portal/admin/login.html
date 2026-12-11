@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Login | ITTC</title>
+<link rel="icon" href="../assets/logo.png"><link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div class="card narrow">
+    <h2>Staff login</h2>
+    <div id="messages"></div>
+    <form id="login-form">
+      <div class="field"><label>Email</label><input type="email" name="email" required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required></div>
+      <button class="btn block" type="submit">Log in</button>
+    </form>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+renderLayout('Admissions Office');
+showFlash();
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button');
+  setBusy(btn, true, 'Logging in...');
+  const { data, error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+  if (error) { setBusy(btn, false); return showMsg('error', 'Wrong email or password.'); }
+  if (!(await getStaff(data.user))) {
+    await sb.auth.signOut();
+    setBusy(btn, false);
+    return showMsg('error', 'This account does not have staff access.');
+  }
+  go('admin/index.html');
+});
+</script>
+</body>
+</html>

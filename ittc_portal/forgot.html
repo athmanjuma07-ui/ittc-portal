@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forgot Password | ITTC Admission Portal</title>
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div class="card narrow">
+    <h2>Forgot password</h2>
+    <div id="messages"></div>
+    <form id="forgot-form">
+      <div class="field"><label>Your email</label><input type="email" name="email" required></div>
+      <button class="btn block" type="submit">Send reset link</button>
+    </form>
+    <p class="links"><a href="index.html">Back to login</a></p>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+renderLayout('Online Admission Portal');
+$('#forgot-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  setBusy(btn, true, 'Sending...');
+  await sb.auth.resetPasswordForEmail(e.target.email.value.trim(), { redirectTo: ROOT_URL + 'reset.html' });
+  setBusy(btn, false);
+  showMsg('success', 'If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/decide.js": { "includeFiles": "templates/**" },
+    "api/received.js": { "includeFiles": "templates/**" }
+  }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Applicant Login | ITTC Admission Portal</title>
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site" id="site-header"></header>
+<main>
+  <div class="card narrow">
+    <h2>Applicant login</h2>
+    <div id="messages"></div>
+    <div id="resend-box" style="display:none;margin-bottom:14px">
+      <button class="btn small secondary" id="resend-btn">Resend verification email</button>
+    </div>
+    <form id="login-form">
+      <div class="field"><label>Email</label><input type="email" name="email" required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required></div>
+      <button class="btn block" type="submit">Log in</button>
+    </form>
+    <p class="links"><a href="forgot.html">Forgot password?</a></p>
+    <p class="links">New applicant? <a href="register.html">Create an account</a></p>
+  </div>
+</main>
+<footer class="site" id="site-footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+renderLayout('Online Admission Portal');
+showFlash();
+getUser().then(u => { if (u) go('dashboard.html'); });
+
+let lastEmail = '';
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button');
+  lastEmail = f.email.value.trim().toLowerCase();
+  setBusy(btn, true, 'Logging in...');
+  const { error } = await sb.auth.signInWithPassword({ email: lastEmail, password: f.password.value });
+  setBusy(btn, false);
+  if (error) {
+    if (/confirm/i.test(error.message)) {
+      $('#resend-box').style.display = 'block';
+      return showMsg('error', 'Please verify your email first. Check your inbox (and spam folder) for the link.');
+    }
+    return showMsg('error', 'Wrong email or password.');
+  }
+  go('dashboard.html');
+});
+
+$('#resend-btn').addEventListener('click', async () => {
+  const { error } = await sb.auth.resend({ type: 'signup', email: lastEmail, options: { emailRedirectTo: ROOT_URL + 'dashboard.html' } });
+  showMsg(error ? 'error' : 'success', error ? 'Could not resend. Please wait a minute and try again.' : 'Verification email sent to ' + lastEmail + '.');
+});
+</script>
+</body>
+</html>
