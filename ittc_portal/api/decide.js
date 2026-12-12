@@ -1,12 +1,17 @@
 const fs = require('fs');
 const path = require('path');
 const PDFLib = require('pdf-lib');
-const LetterCore = require('../js/letter-core.js');
+const LetterCore = require('./_letter-core.js');
 const m = require('./_mail.js');
 
 async function loadTemplate(file, origin) {
-  const local = path.join(process.cwd(), 'templates', file);
-  if (fs.existsSync(local)) return fs.readFileSync(local);
+  const candidates = [
+    path.join(__dirname, '..', 'templates', file),
+    path.join(process.cwd(), 'templates', file)
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return fs.readFileSync(p);
+  }
   const res = await fetch(`${origin}/templates/${file}`);
   if (!res.ok) throw new Error('Letter template not found');
   return Buffer.from(await res.arrayBuffer());
