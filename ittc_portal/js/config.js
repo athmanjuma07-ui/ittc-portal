@@ -9,7 +9,7 @@ const CONFIG = {
 
   INTAKES: ['January 2027', 'May 2027', 'September 2027'],
   STUDY_MODES: ['Full-time', 'Part-time', 'Evening'],
-  QUALIFICATIONS: ['KCSE', 'Certificate', 'Diploma', 'Degree'],
+  QUALIFICATIONS: ['KCSE', 'Certificate (upgrading to Diploma)'],
   GRADES: ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'E'],
   MAX_UPLOAD_MB: 2
 };
