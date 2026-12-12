@@ -35,7 +35,8 @@
       <div class="grid">
         <div class="full"><label>Course</label><select name="course_id" required><option value="">Loading courses...</option></select></div>
         <div><label>Intake</label><select name="intake" required></select></div>
-        <div><label>Mode of study</label><select name="study_mode" required></select></div>
+        <div><label>Mode of study</label><input name="study_mode" readonly placeholder="Select a course first">
+  <span class="hint">Set automatically: Online for Teaching, Full-time for TVET.</span></div>
       </div>
 
       <h3>4. Next of kin</h3>
@@ -82,7 +83,6 @@
   fill(f.qualification, CONFIG.QUALIFICATIONS);
   fill(f.grade, CONFIG.GRADES);
   fill(f.intake, CONFIG.INTAKES);
-  fill(f.study_mode, CONFIG.STUDY_MODES);
   f.full_name.value = meta.full_name || '';
   f.phone.value = meta.phone || '';
   f.year_completed.max = new Date().getFullYear();
@@ -93,7 +93,11 @@
   courses.forEach(c => (groups[c.department] = groups[c.department] || []).push(c));
   f.course_id.innerHTML = '<option value="">Select course</option>' + Object.keys(groups).map(d =>
     `<optgroup label="${esc(d)}">${groups[d].map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
-
+    const modeFor = (dept) => (dept === 'Teaching' ? 'Online' : 'Full-time');
+  f.course_id.addEventListener('change', () => {
+    const c = courses.find(x => String(x.id) === f.course_id.value);
+    f.study_mode.value = c ? modeFor(c.department) : '';
+  });
   const DOCS = {
     doc_id:    { label: 'ID / birth certificate', types: ['pdf', 'jpg', 'jpeg', 'png'] },
     doc_cert:  { label: 'KCSE certificate',       types: ['pdf', 'jpg', 'jpeg', 'png'] },
